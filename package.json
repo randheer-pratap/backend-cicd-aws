@@ -1,0 +1,16 @@
+{
+  "name": "backend-starter",
+  "version": "1.0.0",
+  "description": "Production-ready Node.js Backend Starter",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"No tests yet\" && exit 1"
+  },
+  "keywords": [
+    "node",
+    "typescript",
+    "backend"
+  ],
+  "author": "Randheer Pratap",
+  "license": "MIT"
+}
