@@ -4,7 +4,8 @@
   "description": "Production-ready Node.js Backend Starter",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"No tests yet\" && exit 1"
+    "build": "tsc",
+    "start": "node dist/index.js"
   },
   "keywords": [
     "node",
@@ -12,5 +13,12 @@
     "backend"
   ],
   "author": "Randheer Pratap",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  }
 }
