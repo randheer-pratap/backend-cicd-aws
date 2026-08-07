@@ -1,7 +1,7 @@
 import { createApp } from "./app.js";
 import { createHttpServer } from "./server.js";
 import { env } from "./config"
-import { logger } from "./infrastructure/logger/logger.js";
+import { logger } from "./infrastructure/logger";
 
 async function bootstrap(): Promise<void> {
     const app = createApp();
