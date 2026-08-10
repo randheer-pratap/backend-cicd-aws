@@ -11,6 +11,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       - name: Checkout repository
@@ -28,19 +31,44 @@ jobs:
       - name: Build application
         run: npm run build
 
-      - name: Log in to Docker Hub
+      # - name: Log in to Docker Hub
+      #   if: github.event_name == 'push'
+      #   uses: docker/login-action@v3
+      #   with:
+      #     username: ${{ secrets.DOCKERHUB_USERNAME }}
+      #     password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # - name: Build and Tag Docker image
+      #   if: github.event_name == 'push'
+      #   run: |
+      #     docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/backend-cicd-aws:${{ github.sha }} .
+
+      # - name: Push Docker image
+      #   if: github.event_name == 'push'
+      #   run: |
+      #     docker push ${{ secrets.DOCKERHUB_USERNAME }}/backend-cicd-aws:${{ github.sha }}
+
+      - name: Configure AWS credentials
         if: github.event_name == 'push'
-        uses: docker/login-action@v3
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          role-to-assume: arn:aws:iam::325771562485:role/GitHubActionsECRPushRole
+          aws-region: ap-south-1
 
-      - name: Build and Tag Docker image
+      - name: Log in to Amazon ECR
+        if: github.event_name == 'push'
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Tag Docker image for ECR
         if: github.event_name == 'push'
         run: |
-          docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/backend-starter:${{ github.sha }} .
+          docker tag \
+            backend-starter:${{ github.sha }} \
+            ${{ steps.login-ecr.outputs.registry }}/backend-cicd-aws:${{ github.sha }}
 
-      - name: Push Docker image
+      - name: Push Docker image to ECR
         if: github.event_name == 'push'
         run: |
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/backend-starter:${{ github.sha }}
+          docker push \
+            ${{ steps.login-ecr.outputs.registry }}/backend-cicd-aws:${{ github.sha }}
