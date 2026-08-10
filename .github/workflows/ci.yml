@@ -56,6 +56,10 @@ jobs:
           echo "Ref name: ${{ github.ref_name }}"
           echo "SHA: ${{ github.sha }}"
 
+      - name: Inspect GitHub OIDC token
+        uses: github/actions-oidc-debugger@main
+        continue-on-error: true
+
       - name: Configure AWS credentials
         if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v4
