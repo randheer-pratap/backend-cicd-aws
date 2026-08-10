@@ -48,6 +48,14 @@ jobs:
       #   run: |
       #     docker push ${{ secrets.DOCKERHUB_USERNAME }}/backend-cicd-aws:${{ github.sha }}
 
+      - name: Debug GitHub context
+        run: |
+          echo "Repository: ${{ github.repository }}"
+          echo "Event: ${{ github.event_name }}"
+          echo "Ref: ${{ github.ref }}"
+          echo "Ref name: ${{ github.ref_name }}"
+          echo "SHA: ${{ github.sha }}"
+
       - name: Configure AWS credentials
         if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v4
