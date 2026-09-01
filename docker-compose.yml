@@ -1,8 +1,6 @@
 services:
   backend:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: randheer01/backend-cicd-aws:latest
     container_name: backend-starter
     ports:
       - "5000:5000"
