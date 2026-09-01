@@ -1,4 +1,4 @@
-name: CI
+name: Backend CI/CD
 
 on:
   push:
@@ -9,11 +9,8 @@ on:
       - main
 
 jobs:
-  build:
+  build-and-push:
     runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-      contents: read
 
     steps:
       - name: Checkout repository
@@ -31,56 +28,60 @@ jobs:
       - name: Build application
         run: npm run build
 
-      # - name: Log in to Docker Hub
-      #   if: github.event_name == 'push'
-      #   uses: docker/login-action@v3
-      #   with:
-      #     username: ${{ secrets.DOCKERHUB_USERNAME }}
-      #     password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      # - name: Build and Tag Docker image
-      #   if: github.event_name == 'push'
-      #   run: |
-      #     docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/backend-cicd-aws:${{ github.sha }} .
-
-      # - name: Push Docker image
-      #   if: github.event_name == 'push'
-      #   run: |
-      #     docker push ${{ secrets.DOCKERHUB_USERNAME }}/backend-cicd-aws:${{ github.sha }}
-
-      - name: Debug GitHub context
-        run: |
-          echo "Repository: ${{ github.repository }}"
-          echo "Event: ${{ github.event_name }}"
-          echo "Ref: ${{ github.ref }}"
-          echo "Ref name: ${{ github.ref_name }}"
-          echo "SHA: ${{ github.sha }}"
-
-      - name: Inspect GitHub OIDC token
-        uses: github/actions-oidc-debugger@main
-        continue-on-error: true
-
-      - name: Configure AWS credentials
-        if: github.event_name == 'push'
-        uses: aws-actions/configure-aws-credentials@v4
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
         with:
-          role-to-assume: arn:aws:iam::325771562485:role/GitHubActionsECRPushRole
-          aws-region: ap-south-1
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Log in to Amazon ECR
-        if: github.event_name == 'push'
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+      - name: Set up Docker Buildx
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/setup-buildx-action@v3
 
-      - name: Tag Docker image for ECR
-        if: github.event_name == 'push'
-        run: |
-          docker tag \
-            backend-starter:${{ github.sha }} \
-            ${{ steps.login-ecr.outputs.registry }}/backend-cicd-aws:${{ github.sha }}
+      - name: Build and push Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/backend-cicd-aws:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/backend-cicd-aws:${{ github.sha }}
 
-      - name: Push Docker image to ECR
-        if: github.event_name == 'push'
-        run: |
-          docker push \
-            ${{ steps.login-ecr.outputs.registry }}/backend-cicd-aws:${{ github.sha }}
+      # - name: Debug GitHub context
+      #   run: |
+      #     echo "Repository: ${{ github.repository }}"
+      #     echo "Event: ${{ github.event_name }}"
+      #     echo "Ref: ${{ github.ref }}"
+      #     echo "Ref name: ${{ github.ref_name }}"
+      #     echo "SHA: ${{ github.sha }}"
+
+      # - name: Inspect GitHub OIDC token
+      #   uses: github/actions-oidc-debugger@main
+      #   continue-on-error: true
+
+      # - name: Configure AWS credentials
+      #   if: github.event_name == 'push'
+      #   uses: aws-actions/configure-aws-credentials@v4
+      #   with:
+      #     role-to-assume: arn:aws:iam::325771562485:role/GitHubActionsECRPushRole
+      #     aws-region: ap-south-1
+
+      # - name: Log in to Amazon ECR
+      #   if: github.event_name == 'push'
+      #   id: login-ecr
+      #   uses: aws-actions/amazon-ecr-login@v2
+
+      # - name: Tag Docker image for ECR
+      #   if: github.event_name == 'push'
+      #   run: |
+      #     docker tag \
+      #       backend-starter:${{ github.sha }} \
+      #       ${{ steps.login-ecr.outputs.registry }}/backend-cicd-aws:${{ github.sha }}
+
+      # - name: Push Docker image to ECR
+      #   if: github.event_name == 'push'
+      #   run: |
+      #     docker push \
+      #       ${{ steps.login-ecr.outputs.registry }}/backend-cicd-aws:${{ github.sha }}
